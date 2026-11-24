@@ -7,7 +7,7 @@ image: moorlagt/downstream-web
 # Deploy to these servers.
 servers:
   web:
-    - 5.161.69.34
+    - hz-runner.tail2ed0ca.ts.net
   # job:
   #   hosts:
   #     - 192.168.0.1
