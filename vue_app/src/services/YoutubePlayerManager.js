@@ -42,17 +42,29 @@ class YoutubePlayerManager {
   }
 
   getNextGuid(currentGuid) {
-    const guidIndexLength = this.guidIndex.length - 1
-    const currentIndex = this.findIndexByGuid(currentGuid)
+    const videoIdOf = (guid) => this.findVideoByGuid(guid)?.videoId
+    const currentVideoId = videoIdOf(currentGuid)
+    let currentIndex = this.findIndexByGuid(currentGuid)
 
-    // if we can find our current index just start over
-    if (currentIndex == undefined) {
-      return 0
+    // The API issues new guids every time a list is fetched, so after a refresh
+    // the playing song has to be found by its video instead.
+    if (currentIndex === -1 && currentVideoId) {
+      currentIndex = this.guidIndex.findIndex(
+        (guid) => videoIdOf(guid) === currentVideoId
+      )
     }
 
-    const nextIndex = currentIndex >= guidIndexLength ? 0 : currentIndex + 1
+    // Start over at the end of the list, or when the song is no longer in it (-1)
+    const upcoming = [
+      ...this.guidIndex.slice(currentIndex + 1),
+      ...this.guidIndex.slice(0, currentIndex + 1),
+    ]
 
-    return this.guidIndex[nextIndex]
+    // A list can hold the same video twice; only repeat it when there is nothing else
+    return (
+      upcoming.find((guid) => !currentVideoId || videoIdOf(guid) !== currentVideoId) ??
+      upcoming[0]
+    )
   }
 
   findIndexByGuid(guid) {

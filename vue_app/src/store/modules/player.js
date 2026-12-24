@@ -9,6 +9,9 @@ export const state = {
   currentPlayingGuid: false,
 }
 
+// Each page has one queue; query strings (search, shuffle, playlist) only change its contents.
+const pageKey = (path) => '/' + path.replace(/^\/+/, '').split(/[?#]/)[0]
+
 export const mutations = {
   SET_CURRENT_INDEX_KEY(state, guidIndexKey) {
     state.currentIndexKey = guidIndexKey
@@ -19,18 +22,16 @@ export const mutations = {
 }
 
 export const actions = {
-  playGuid({ state, rootState, commit, dispatch }, guid) {
-    const currentPath = getCurrentPathFromURL()
-    const pathGuidIndex = state.guidIndexMap[currentPath]
+  playGuid({ state, dispatch }, guid) {
+    // Continue through the page the song was picked from. Pages can show another
+    // page's items (your own profile lists your collection), so fall back to those.
+    const currentPage = pageKey(getCurrentPathFromURL())
+    const guidIndexKey = [currentPage, ...Object.keys(state.guidIndexMap)].find(
+      (key) => state.guidIndexMap[key]?.includes(guid)
+    )
 
-    if (currentPath !== state.currentIndexKey && pathGuidIndex) {
-      commit('SET_CURRENT_INDEX_KEY', currentPath)
-      dispatch('updateGuidIndex', {
-        guidIndexKey: currentPath,
-        guidIndex: pathGuidIndex,
-      })
-
-      YoutubePlayerManager.setGuidIndex(pathGuidIndex)
+    if (guidIndexKey) {
+      dispatch('activateQueue', guidIndexKey)
     }
 
     YoutubePlayerManager.playGuid(guid, null, 'click-to-play')
@@ -38,17 +39,14 @@ export const actions = {
   stop() {
     YoutubePlayerManager.stopPlayingGuid()
   },
-  setCurrentIndex({ commit }, guidIndexKey) {
+  activateQueue({ state, commit }, guidIndexKey) {
     commit('SET_CURRENT_INDEX_KEY', guidIndexKey)
-  },
-  updateGuidIndex({ commit }, { guidIndexKey, guidIndex }) {
-    commit('UPDATE_GUID_INDEX', { guidIndexKey, guidIndex })
-    commit('SET_CURRENT_INDEX_KEY', guidIndexKey)
+    YoutubePlayerManager.setGuidIndex(state.guidIndexMap[guidIndexKey])
   },
   updateGuidVideoMap({}, map) {
     YoutubePlayerManager.updateGuidVideoMap(map)
   },
-  updateGuidData({ dispatch }, { guidIndexKey, mediaItems }) {
+  updateGuidData({ state, commit, dispatch }, { guidIndexKey, mediaItems }) {
     if (!mediaItems) {
       throw new Error('mediaItems are required')
     }
@@ -69,8 +67,15 @@ export const actions = {
       }
     })
 
-    YoutubePlayerManager.setGuidIndex(guidIndex)
-    dispatch('updateGuidIndex', { guidIndexKey, guidIndex })
     dispatch('updateGuidVideoMap', guidVideoMap)
+
+    const key = pageKey(guidIndexKey)
+    commit('UPDATE_GUID_INDEX', { guidIndexKey: key, guidIndex })
+
+    // Lists also load in the background (the collection does on every page load and
+    // after collecting a song), so they must not replace another page's playing queue.
+    if (!YoutubePlayerManager.getPlayingGuid() || key === state.currentIndexKey) {
+      dispatch('activateQueue', key)
+    }
   },
 }

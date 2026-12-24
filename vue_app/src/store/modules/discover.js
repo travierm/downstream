@@ -25,14 +25,16 @@ export const getters = {
 
 export const actions = {
   getSimilarTracks(context, videoId) {
-    const user = context.rootState.auth?.user
+    // Compare ids: every page load replaces the user object with a fresh copy.
+    const currentUserId = () => context.rootState.auth?.user?.id
+    const userId = currentUserId()
     const token = context.rootState.auth?.token
     let session = sessions.get(context.state)
-    if (!session || session.user !== user || session.token !== token) {
-      session = { user, token, pending: new Map(), fetchedAt: new Map() }
+    if (!session || session.userId !== userId || session.token !== token) {
+      session = { userId, token, pending: new Map(), fetchedAt: new Map() }
       sessions.set(context.state, session)
     }
-    const isCurrentSession = () => sessions.get(context.state) === session && context.rootState.auth?.user === user && context.rootState.auth?.token === token
+    const isCurrentSession = () => sessions.get(context.state) === session && currentUserId() === userId && context.rootState.auth?.token === token
     const updatePlayer = items => context.dispatch(
       'player/updateGuidData',
       { guidIndexKey: `/discover/track/${videoId}`, mediaItems: items },

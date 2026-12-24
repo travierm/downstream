@@ -24,7 +24,7 @@ async function navigateToCollection({ items = [], searchQuery = '', query = {}, 
     modules: {
       collection: { ...collection, state: { ...collection.state, collection: items, searchQuery } },
       playlist: { ...playlist, state: { ...playlist.state, selectedPlaylist: 99 } },
-      player: { namespaced: true, actions: { setCurrentIndex: vi.fn(), updateGuidData: vi.fn() } },
+      player: { namespaced: true, actions: { updateGuidData: vi.fn() } },
     },
   })
   const router = createRouter({ history: createMemoryHistory(), routes: [

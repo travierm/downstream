@@ -73,15 +73,22 @@ export default {
       media: {},
     }
   },
-  mounted() {
-    getMediaByVideoIndex(this.$route.params.videoId).then((response) => {
-      this.media = response.data.item
-    })
+  watch: {
+    // Vue Router reuses this component when moving from one track to another
+    routeVideoId: {
+      immediate: true,
+      handler(videoId) {
+        this.media = {}
+        // Leaving for another page clears the param before this view unmounts
+        if (!videoId) return
 
-    this.$store.dispatch(
-      'discover/getSimilarTracks',
-      this.$route.params.videoId
-    )
+        getMediaByVideoIndex(videoId).then((response) => {
+          if (videoId === this.routeVideoId) this.media = response.data.item
+        })
+
+        this.$store.dispatch('discover/getSimilarTracks', videoId)
+      },
+    },
   },
 }
 </script>
