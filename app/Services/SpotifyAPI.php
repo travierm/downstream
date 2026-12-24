@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\UserSpotifyToken;
+use App\Services\Spotify\UserSpotifyAPI;
 use App\Services\Spotify\UserSpotifySession;
 use SpotifyWebAPI\Session;
 use SpotifyWebAPI\SpotifyWebAPI;
@@ -49,7 +50,7 @@ class SpotifyAPI
 
     public static function getInstanceWithToken(UserSpotifyToken $token): SpotifyWebAPI
     {
-        return new SpotifyWebAPI(['auto_refresh' => true], new UserSpotifySession($token));
+        return new UserSpotifyAPI([], new UserSpotifySession($token));
     }
 
     public static function getInstance(): SpotifyWebAPI

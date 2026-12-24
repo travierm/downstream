@@ -3,16 +3,18 @@
 namespace App\Services\Spotify;
 
 use App\Models\UserSpotifyToken;
+use SpotifyWebAPI\Request;
 use SpotifyWebAPI\Session;
 
 class UserSpotifySession extends Session
 {
-    public function __construct(private UserSpotifyToken $token)
+    public function __construct(private UserSpotifyToken $token, ?Request $request = null)
     {
         parent::__construct(
             env('SPOTIFY_CLIENT_ID'),
             env('SPOTIFY_CLIENT_SECRET'),
-            env('SPOTIFY_CONNECT_URL')
+            env('SPOTIFY_CONNECT_URL'),
+            $request
         );
         $this->setAccessToken($token->access_token);
         $this->setRefreshToken($token->refresh_token);
